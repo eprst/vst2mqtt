@@ -59,6 +59,8 @@ struct MqttConfig {
     src_subtopic: Option<String>,
     checksum_ok_subtopic: Option<String>,
     frame_subtopic: Option<String>,
+    // Topic for receiving external RPM update commands
+    rpm_update_subtopic: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -111,7 +113,7 @@ async fn main() -> Result<()> {
         keep_alive_secs: cfg.mqtt.keep_alive_secs.unwrap_or(30),
         clean_session: cfg.mqtt.clean_session.unwrap_or(true),
     };
-    let mqtt = MqttClient::spawn(settings);
+    let (mqtt, mqtt_rx) = MqttClient::spawn(settings);
 
     // Runner config
     let pump_dst = cfg.pump.as_ref().and_then(|p| p.dst).unwrap_or(0x96);
@@ -126,6 +128,7 @@ async fn main() -> Result<()> {
         controller_src,
         poll_secs,
         mqtt,
+        mqtt_rx,
         // Use configured subtopics or fall back to default attribute names
         running_subtopic: cfg.mqtt.running_subtopic.unwrap_or_else(|| "running".to_string()),
         rpm_subtopic: cfg.mqtt.rpm_subtopic.unwrap_or_else(|| "rpm".to_string()),
@@ -136,6 +139,7 @@ async fn main() -> Result<()> {
         src_subtopic: cfg.mqtt.src_subtopic.unwrap_or_else(|| "src".to_string()),
         checksum_ok_subtopic: cfg.mqtt.checksum_ok_subtopic.unwrap_or_else(|| "checksum_ok".to_string()),
         frame_subtopic: cfg.mqtt.frame_subtopic.unwrap_or_else(|| "frame".to_string()),
+        rpm_update_subtopic: cfg.mqtt.rpm_update_subtopic.unwrap_or_else(|| "set_rpm".to_string()),
     };
 
     runner::run(runcfg).await

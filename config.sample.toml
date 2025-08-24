@@ -45,6 +45,7 @@ base_topic = "pool/pump"
 # src_subtopic = "meta/source"
 # checksum_ok_subtopic = "meta/valid"
 # frame_subtopic = "debug/frame"
+# rpm_update_subtopic = "set_rpm"     # Topic for receiving external RPM commands
 
 # Optional tuning
 keep_alive_secs = 30
