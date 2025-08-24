@@ -18,9 +18,33 @@ username = ""
 password = ""
 
 # Base topic under which messages will be published
-# Individual attributes: <base_topic>/running, <base_topic>/rpm, <base_topic>/watts, etc.
-# Frame JSON:           <base_topic>/frame
 base_topic = "pool/pump"
+
+# Sub-topic configurations for each attribute (optional)
+# If not specified, defaults to the attribute name
+# Individual attributes will be published as: <base_topic>/<subtopic>
+#
+# Example 1: Use default attribute names (same as before)
+# running_subtopic = "running"        # Default: "running"
+# rpm_subtopic = "rpm"                # Default: "rpm"
+# watts_subtopic = "watts"            # Default: "watts"
+# clock_hr_subtopic = "clock_hr"      # Default: "clock_hr"
+# clock_min_subtopic = "clock_min"    # Default: "clock_min"
+# dst_subtopic = "dst"                # Default: "dst"
+# src_subtopic = "src"                # Default: "src"
+# checksum_ok_subtopic = "checksum_ok" # Default: "checksum_ok"
+# frame_subtopic = "frame"            # Default: "frame" (for non-status frames)
+#
+# Example 2: Custom sub-topics for better organization
+# running_subtopic = "status/running"
+# rpm_subtopic = "speed"
+# watts_subtopic = "power"
+# clock_hr_subtopic = "time/hour"
+# clock_min_subtopic = "time/minute"
+# dst_subtopic = "meta/destination"
+# src_subtopic = "meta/source"
+# checksum_ok_subtopic = "meta/valid"
+# frame_subtopic = "debug/frame"
 
 # Optional tuning
 keep_alive_secs = 30

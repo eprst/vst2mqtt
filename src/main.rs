@@ -49,6 +49,16 @@ struct MqttConfig {
     password: Option<String>,
     keep_alive_secs: Option<u16>,
     clean_session: Option<bool>,
+    // Subtopic configurations for each attribute
+    running_subtopic: Option<String>,
+    rpm_subtopic: Option<String>,
+    watts_subtopic: Option<String>,
+    clock_hr_subtopic: Option<String>,
+    clock_min_subtopic: Option<String>,
+    dst_subtopic: Option<String>,
+    src_subtopic: Option<String>,
+    checksum_ok_subtopic: Option<String>,
+    frame_subtopic: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -73,7 +83,7 @@ fn load_config_from(path: &str) -> Result<Config> {
 async fn main() -> Result<()> {
     // Logging
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::from_default_env().add_directive("info".parse().unwrap()))
+        .with_env_filter(EnvFilter::from_default_env().add_directive("info".parse()?))
         .with_target(false)
         .init();
 
@@ -116,6 +126,16 @@ async fn main() -> Result<()> {
         controller_src,
         poll_secs,
         mqtt,
+        // Use configured subtopics or fall back to default attribute names
+        running_subtopic: cfg.mqtt.running_subtopic.unwrap_or_else(|| "running".to_string()),
+        rpm_subtopic: cfg.mqtt.rpm_subtopic.unwrap_or_else(|| "rpm".to_string()),
+        watts_subtopic: cfg.mqtt.watts_subtopic.unwrap_or_else(|| "watts".to_string()),
+        clock_hr_subtopic: cfg.mqtt.clock_hr_subtopic.unwrap_or_else(|| "clock_hr".to_string()),
+        clock_min_subtopic: cfg.mqtt.clock_min_subtopic.unwrap_or_else(|| "clock_min".to_string()),
+        dst_subtopic: cfg.mqtt.dst_subtopic.unwrap_or_else(|| "dst".to_string()),
+        src_subtopic: cfg.mqtt.src_subtopic.unwrap_or_else(|| "src".to_string()),
+        checksum_ok_subtopic: cfg.mqtt.checksum_ok_subtopic.unwrap_or_else(|| "checksum_ok".to_string()),
+        frame_subtopic: cfg.mqtt.frame_subtopic.unwrap_or_else(|| "frame".to_string()),
     };
 
     runner::run(runcfg).await

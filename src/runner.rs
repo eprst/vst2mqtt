@@ -16,6 +16,16 @@ pub struct RunnerConfig {
     pub controller_src: u8,
     pub poll_secs: u64,
     pub mqtt: MqttClient,
+    // Subtopic configurations for each attribute
+    pub running_subtopic: String,
+    pub rpm_subtopic: String,
+    pub watts_subtopic: String,
+    pub clock_hr_subtopic: String,
+    pub clock_min_subtopic: String,
+    pub dst_subtopic: String,
+    pub src_subtopic: String,
+    pub checksum_ok_subtopic: String,
+    pub frame_subtopic: String,
 }
 
 pub async fn run(cfg: RunnerConfig) -> Result<()> {
@@ -40,7 +50,7 @@ pub async fn run(cfg: RunnerConfig) -> Result<()> {
         cfg.serial_port, cfg.baud_rate, cfg.base_topic
     );
 
-    let topic_frame = format!("{}/frame", cfg.base_topic);
+    let topic_frame = format!("{}/{}", cfg.base_topic, cfg.frame_subtopic);
 
     let mut decoder = A5Decoder::new();
     let mut buf = [0u8; 1024];
@@ -86,24 +96,24 @@ pub async fn run(cfg: RunnerConfig) -> Result<()> {
                                 debug!("Decoded pump status: running={}, rpm={}, watts={}, clock={}:{}",
                                     status.running, status.rpm, status.watts, status.clock_hr, status.clock_min);
 
-                                // Publish each attribute to its own topic
+                                // Publish each attribute to its own topic using explicit subtopics
                                 let attributes = [
-                                    ("running", if status.running { "1" } else { "0" }),
-                                    ("rpm", &status.rpm.to_string()),
-                                    ("watts", &status.watts.to_string()),
-                                    ("clock_hr", &status.clock_hr.to_string()),
-                                    ("clock_min", &status.clock_min.to_string()),
-                                    ("dst", &frame.dst.to_string()),
-                                    ("src", &frame.src.to_string()),
-                                    ("checksum_ok", if frame.checksum_ok { "1" } else { "0" }),
+                                    (&cfg.running_subtopic, if status.running { "1" } else { "0" }),
+                                    (&cfg.rpm_subtopic, &status.rpm.to_string()),
+                                    (&cfg.watts_subtopic, &status.watts.to_string()),
+                                    (&cfg.clock_hr_subtopic, &status.clock_hr.to_string()),
+                                    (&cfg.clock_min_subtopic, &status.clock_min.to_string()),
+                                    (&cfg.dst_subtopic, &frame.dst.to_string()),
+                                    (&cfg.src_subtopic, &frame.src.to_string()),
+                                    (&cfg.checksum_ok_subtopic, if frame.checksum_ok { "1" } else { "0" }),
                                 ];
 
-                                for (attr, value) in attributes {
-                                    let topic = format!("{}/{}", cfg.base_topic, attr);
+                                for (subtopic, value) in attributes {
+                                    let topic = format!("{}/{}", cfg.base_topic, subtopic);
                                     if let Err(e) = cfg.mqtt.publish(topic, value.as_bytes().to_vec()).await {
-                                        error!("Publish {} failed: {e:?}", attr);
+                                        error!("Publish {} failed: {e:?}", subtopic);
                                     } else {
-                                        debug!("Published {}: {}", attr, value);
+                                        debug!("Published {}: {}", subtopic, value);
                                     }
                                 }
                             } else {
