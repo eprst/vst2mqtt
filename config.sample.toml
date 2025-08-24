@@ -18,8 +18,8 @@ username = ""
 password = ""
 
 # Base topic under which messages will be published
-# Status JSON:  <base_topic>/status
-# Frame JSON:   <base_topic>/frame
+# Individual attributes: <base_topic>/running, <base_topic>/rpm, <base_topic>/watts, etc.
+# Frame JSON:           <base_topic>/frame
 base_topic = "pool/pump"
 
 # Optional tuning

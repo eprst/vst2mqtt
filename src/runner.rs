@@ -40,7 +40,6 @@ pub async fn run(cfg: RunnerConfig) -> Result<()> {
         cfg.serial_port, cfg.baud_rate, cfg.base_topic
     );
 
-    let topic_status = format!("{}/status", cfg.base_topic);
     let topic_frame = format!("{}/frame", cfg.base_topic);
 
     let mut decoder = A5Decoder::new();
@@ -83,27 +82,29 @@ pub async fn run(cfg: RunnerConfig) -> Result<()> {
                             }
 
                             if let Some(status) = decode_pump_status(frame.msg_type, &frame.data) {
-                                // Publish high-level pump status
-                                debug!("Decoded pump status: running={}, rpm={}, watts={}",
-                                    status.running, status.rpm, status.watts);
+                                // Publish individual pump status attributes
+                                debug!("Decoded pump status: running={}, rpm={}, watts={}, clock={}:{}",
+                                    status.running, status.rpm, status.watts, status.clock_hr, status.clock_min);
 
-                                let payload = json!({
-                                    "running": status.running,
-                                    "rpm": status.rpm,
-                                    "watts": status.watts,
-                                    "clock_hr": status.clock_hr,
-                                    "clock_min": status.clock_min,
-                                    "dst": frame.dst,
-                                    "src": frame.src,
-                                    "checksum_ok": frame.checksum_ok,
-                                })
-                                .to_string();
+                                // Publish each attribute to its own topic
+                                let attributes = [
+                                    ("running", if status.running { "1" } else { "0" }),
+                                    ("rpm", &status.rpm.to_string()),
+                                    ("watts", &status.watts.to_string()),
+                                    ("clock_hr", &status.clock_hr.to_string()),
+                                    ("clock_min", &status.clock_min.to_string()),
+                                    ("dst", &frame.dst.to_string()),
+                                    ("src", &frame.src.to_string()),
+                                    ("checksum_ok", if frame.checksum_ok { "1" } else { "0" }),
+                                ];
 
-                                debug!("Publishing status to topic: {}", topic_status);
-                                if let Err(e) = cfg.mqtt.publish(topic_status.clone(), payload.into_bytes()).await {
-                                    error!("Publish status failed: {e:?}");
-                                } else {
-                                    debug!("Status published successfully");
+                                for (attr, value) in attributes {
+                                    let topic = format!("{}/{}", cfg.base_topic, attr);
+                                    if let Err(e) = cfg.mqtt.publish(topic, value.as_bytes().to_vec()).await {
+                                        error!("Publish {} failed: {e:?}", attr);
+                                    } else {
+                                        debug!("Published {}: {}", attr, value);
+                                    }
                                 }
                             } else {
                                 // For non-status frames, publish a minimal summary to aid troubleshooting

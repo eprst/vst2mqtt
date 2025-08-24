@@ -55,7 +55,7 @@ impl MqttClient {
                     if let Some(msg) = backlog.pop_front() {
                         match client.publish(msg.topic.clone(), msg.qos, msg.retain, msg.payload.clone()).await {
                             Ok(_) => {
-                                // flushed one, continue to next iteration to try more/back to select
+                                // flushed one, continue to the next iteration to try more/back to select
                                 continue;
                             }
                             Err(e) => {
