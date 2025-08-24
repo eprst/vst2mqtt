@@ -77,13 +77,29 @@ pub async fn run(mut cfg: RunnerConfig) -> Result<()> {
                     Some(msg) => {
                         // Check if this is an RPM update command
                         if msg.topic == rpm_update_topic {
-                            // Convert payload to string and log the external RPM command
+                            // Convert payload to string and parse the RPM command
                             match String::from_utf8(msg.payload) {
                                 Ok(rpm_value_str) => {
-                                    // Try to parse the RPM value as a number for validation
+                                    // Try to parse the RPM value as a number
                                     match rpm_value_str.trim().parse::<u16>() {
                                         Ok(rpm_value) => {
                                             info!("External RPM command received: {} -> {}", rpm_update_topic, rpm_value);
+
+                                            // Send pump speed command using direct RPM setting
+                                            // Based on Pentair protocol: Action=1, Mode=4, Value=196 (set pump to rpm speed)
+                                            // Format: [Mode/Command=4, Action=196, RPM_High, RPM_Low]
+                                            let rpm_high = (rpm_value >> 8) as u8;
+                                            let rpm_low = (rpm_value & 0xFF) as u8;
+
+                                            let pump_cmd_data = [4, 196, rpm_high, rpm_low];
+                                            let pump_cmd = build_a5_frame(cfg.pump_dst, cfg.controller_src, 1, &pump_cmd_data);
+
+                                            debug!("Sending pump speed command: {} RPM (direct speed setting)", rpm_value);
+                                            if let Err(e) = port.write_all(&pump_cmd).await {
+                                                error!("Failed to send pump speed command: {e:?}");
+                                            } else {
+                                                info!("Pump speed command sent: {} RPM (direct speed setting)", rpm_value);
+                                            }
                                         }
                                         Err(e) => {
                                             warn!("Failed to parse RPM command '{}' as number: {e:?}", rpm_value_str);
@@ -122,7 +138,7 @@ pub async fn run(mut cfg: RunnerConfig) -> Result<()> {
                         tokio::time::sleep(Duration::from_millis(10)).await;
                     }
                     Ok(n) => {
-                        debug!("Read {} bytes from serial", n);
+                        debug!("Read {} bytes from serial: {}", n, crate::protocol::hex_str(&buf[..n]));
                         let frames = decoder.push_bytes(&buf[..n]);
                         debug!("Decoded {} frames from {} bytes", frames.len(), n);
 
