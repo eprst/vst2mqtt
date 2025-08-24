@@ -1,0 +1,36 @@
+# Copy this file to config.toml and adjust values as needed.
+
+[serial]
+# RS485 adapter device path
+port = "/dev/ttyUSB0"
+# Pentair bus is typically 9600 baud, 8N1
+baud_rate = 9600
+
+[mqtt]
+# MQTT broker host/IP and port
+host = "127.0.0.1"
+port = 1883
+
+# MQTT client identification
+client_id = "pentair-bridge"
+# Optional credentials (leave empty or remove if not needed)
+username = ""
+password = ""
+
+# Base topic under which messages will be published
+# Status JSON:  <base_topic>/status
+# Frame JSON:   <base_topic>/frame
+base_topic = "pool/pump"
+
+# Optional tuning
+keep_alive_secs = 30
+clean_session = true
+
+# Optional pump-specific settings
+[pump]
+# Destination address of the pump (typical default 0x96 = 150)
+dst = 150
+# Source address used by this controller (typical default 0x33 = 51)
+src = 51
+# How often to request pump status (seconds)
+poll_secs = 10

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="RemoteTargetsManager">
+    <targets>
+      <target name="root@192.168.1.192:22" type="ssh/sftp" uuid="b7016975-66f1-4bf8-a1c7-385b2cc0b405">
+        <config>
+          <option name="projectRootOnTarget" value="/storage/vst2mqtt" />
+          <option name="serverName" value="root@192.168.1.192:22 password" />
+          <option name="useRsync" value="true" />
+        </config>
+        <ContributedStateBase type="RsLanguageRuntime">
+          <config>
+            <option name="localBuildArgs" value="--target=aarch64-unknown-linux-musl" />
+          </config>
+        </ContributedStateBase>
+      </target>
+    </targets>
+  </component>
+</project>
